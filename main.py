@@ -4,63 +4,98 @@ import os
 import sys
 
 
-def _solve_maze(vis: bytearray, stride: int) -> int:
+def _solve_maze(grid: bytes, stride: int) -> int:
     """Return minimum 4-directional steps from 'S' (83) to 'E' (69), or -1."""
-    start = vis.index(83)
-    goal = vis.index(69)
+    start = grid.index(83)
+    goal = grid.index(69)
+
+    n = len(grid)
+    dist_f = [-1] * n
+    dist_b = [-1] * n
+    dist_f[start] = 0
+    dist_b[goal] = 0
 
     q_f = [start]
     q_b = [goal]
-    me = 83
-    other = 69
-    dist = 0
+    lf = 0
+    lb = 0
+    inf = 10**9
+    best = inf
 
     while q_f and q_b:
-        if len(q_f) > len(q_b):
-            q_f, q_b = q_b, q_f
-            me, other = other, me
+        if lf + lb >= best:
+            break
 
+        if len(q_f) <= len(q_b):
+            q = q_f
+            dist_me = dist_f
+            dist_other = dist_b
+            du = lf
+            lf += 1
+            expand_f = True
+        else:
+            q = q_b
+            dist_me = dist_b
+            dist_other = dist_f
+            du = lb
+            lb += 1
+            expand_f = False
+
+        next_d = du + 1
         nq = []
         nq_append = nq.append
-        next_dist = dist + 1
 
-        for u in q_f:
+        for u in q:
             v = u - stride
-            s = vis[v]
-            if s == 46:
-                vis[v] = me
-                nq_append(v)
-            elif s == other:
-                return next_dist
+            if grid[v] != 35:
+                do = dist_other[v]
+                if do != -1:
+                    cand = next_d + do
+                    if cand < best:
+                        best = cand
+                elif dist_me[v] == -1:
+                    dist_me[v] = next_d
+                    nq_append(v)
 
             v = u + stride
-            s = vis[v]
-            if s == 46:
-                vis[v] = me
-                nq_append(v)
-            elif s == other:
-                return next_dist
+            if grid[v] != 35:
+                do = dist_other[v]
+                if do != -1:
+                    cand = next_d + do
+                    if cand < best:
+                        best = cand
+                elif dist_me[v] == -1:
+                    dist_me[v] = next_d
+                    nq_append(v)
 
             v = u - 1
-            s = vis[v]
-            if s == 46:
-                vis[v] = me
-                nq_append(v)
-            elif s == other:
-                return next_dist
+            if grid[v] != 35:
+                do = dist_other[v]
+                if do != -1:
+                    cand = next_d + do
+                    if cand < best:
+                        best = cand
+                elif dist_me[v] == -1:
+                    dist_me[v] = next_d
+                    nq_append(v)
 
             v = u + 1
-            s = vis[v]
-            if s == 46:
-                vis[v] = me
-                nq_append(v)
-            elif s == other:
-                return next_dist
+            if grid[v] != 35:
+                do = dist_other[v]
+                if do != -1:
+                    cand = next_d + do
+                    if cand < best:
+                        best = cand
+                elif dist_me[v] == -1:
+                    dist_me[v] = next_d
+                    nq_append(v)
 
-        q_f = nq
-        dist = next_dist
+        if expand_f:
+            q_f = nq
+        else:
+            q_b = nq
 
-    return -1
+    return -1 if best == inf else best
 
 
 def solve(data: bytes) -> str:
@@ -80,9 +115,9 @@ def solve(data: bytes) -> str:
         idx += 2
         stride = c + 1
         pad = b"#" * stride
-        vis = bytearray(pad + b"#" + b"#".join(tokens[idx : idx + r]) + pad)
+        grid = pad + b"#" + b"#".join(tokens[idx : idx + r]) + pad
         idx += r
-        out_append(str(solve_maze(vis, stride)))
+        out_append(str(solve_maze(grid, stride)))
 
     return "\n".join(out) + "\n"
 
